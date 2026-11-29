@@ -1,5 +1,5 @@
 // Offline cache: app shell + audio recordings + pinyin library (for adding new words offline after first use)
-const CACHE='hanzi-v2', AUDIO='hanzi-audio-v1';
+const CACHE='hanzi-v3', AUDIO='hanzi-audio-v1';
 const SHELL=['./','index.html','hsk-data.js','audio-index.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==AUDIO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

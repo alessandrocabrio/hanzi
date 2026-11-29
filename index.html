@@ -302,7 +302,7 @@ if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=()=>
 const REC_RATE={1:0.75,2:0.9,3:1},TTS_RATE={1:0.42,2:0.52,3:0.65};
 function speak(text,slow){
   if(!('speechSynthesis' in window)){toast('Sintesi vocale non disponibile');return}
-  speechSynthesis.cancel();player.pause();
+  speechSynthesis.cancel();player.pause();if(curSrc){try{curSrc.stop()}catch(e){}curSrc=null}
   const u=new SpeechSynthesisUtterance(text);
   u.lang='zh-CN';if(zhVoice)u.voice=zhVoice;u.rate=slow?0.35:TTS_RATE[S.settings.speed]||0.52;
   speechSynthesis.speak(u);
@@ -312,14 +312,38 @@ const AUD=new Set(window.HSK_AUDIO||[]);
 const ORIG_H={};for(const r of (window.HSK_DATA||[]))ORIG_H[r[0]]=r[2];
 const player=new Audio();player.preload='auto';
 function hasRec(w){return AUD.has(w.id)&&ORIG_H[w.id]===w.h&&S.settings.human!==false}
+// Web Audio playback: the whole file is decoded first, then played with a short lead-in,
+// so iOS doesn't clip the start/end of short clips (which <audio> does, especially when slowed down).
+let AC=null,curSrc=null;const BUF={};
+function ac(){
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
+  if(AC.state!=='running')AC.resume().catch(()=>{});
+  return AC;
+}
+function getBuf(id){
+  if(!BUF[id])BUF[id]=fetch('audio/'+id+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((res,rej)=>ac().decodeAudioData(ab,res,rej))).catch(e=>{delete BUF[id];throw e});
+  return BUF[id];
+}
+function stopAudio(){if('speechSynthesis' in window)speechSynthesis.cancel();player.pause();if(curSrc){try{curSrc.stop()}catch(e){}curSrc=null}}
 function playWord(w,slow){
   if(!w)return;
-  if(!hasRec(w)){speak(w.h,slow);return}
-  if('speechSynthesis' in window)speechSynthesis.cancel();
-  player.pause();player.src='audio/'+w.id+'.mp3';
-  player.playbackRate=slow?0.7:REC_RATE[S.settings.speed]||0.9;
-  player.preservesPitch=true;player.webkitPreservesPitch=true;
-  player.play().catch(()=>speak(w.h,slow));
+  if(!hasRec(w)){stopAudio();speak(w.h,slow);return}
+  stopAudio();
+  const sl=slow||S.settings.speed===1;
+  const ctx=ac(); // created/resumed synchronously inside the tap, as iOS requires
+  if(sl||!ctx){ // slowed down: <audio> keeps the pitch natural
+    player.src='audio/'+w.id+'.mp3';player.playbackRate=slow?0.7:0.8;
+    player.preservesPitch=true;player.webkitPreservesPitch=true;
+    player.play().catch(()=>speak(w.h,slow));return;
+  }
+  const token={};playWord._t=token;
+  getBuf(w.id).then(b=>{
+    if(playWord._t!==token)return; // another word was tapped meanwhile
+    const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.connect(g);g.connect(ctx.destination);
+    const t=ctx.currentTime+0.06;g.gain.setValueAtTime(1,t);
+    g.gain.setValueAtTime(1,t+Math.max(0,b.duration-0.03));g.gain.linearRampToValueAtTime(0,t+b.duration); // soft end for tight files
+    s.start(t);curSrc=s;
+  }).catch(()=>speak(w.h));
 }
 player.addEventListener('error',()=>{const id=(player.src.match(/audio\/(\w+)\.mp3/)||[])[1];if(id&&WMAP[id])speak(WMAP[id].h)});
 window.say=(id,ev)=>{if(ev)ev.stopPropagation();playWord(WMAP[id])};
@@ -522,6 +546,7 @@ function renderStudy(){
     return;
   }
   const c=Q.cards[Q.i];const w=WMAP[c.id];
+  for(const x of [c,Q.cards[Q.i+1]])if(x&&hasRec(WMAP[x.id])&&AC)getBuf(x.id).catch(()=>{}); // preload
   const n=Math.min(Q.i+1,Q.cards.length);
   let front='',back='';
   const pyBlock=S.settings.pinyin?`<div class="py">${esc(w.p)}</div>`:'';

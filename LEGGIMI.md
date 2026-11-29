@@ -41,3 +41,6 @@ Usa la voce cinese di iOS. Per una voce migliore: **Impostazioni iPhone › Acce
 
 ## Aggiornare l'app
 Sostituisci i file su GitHub; l'app si aggiorna da sola alla successiva apertura con connessione. I tuoi dati non vengono toccati.
+
+## Audio
+455 parole HSK hanno una registrazione di una persona madrelingua (progetto [audio-cmn](https://github.com/hugolpz/audio-cmn), licenza CC BY-SA). Le altre 45 parole e quelle che aggiungi tu usano la voce dell'iPhone. Le registrazioni (~5,5 MB) vengono scaricate in background la prima volta, poi funzionano offline.

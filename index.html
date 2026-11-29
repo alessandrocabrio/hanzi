@@ -47,7 +47,7 @@ nav.tabs button.on{color:var(--green)}
 .sec .sub{color:#ddd;font-size:15px}
 .sec .prog{margin-top:14px;font-weight:800}
 .sec .prog b{color:var(--green)}
-.sec .big{position:absolute;right:14px;bottom:6px;font-size:64px;opacity:.9;line-height:1}
+.sec .big{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:18px;background:var(--green-bg);color:var(--green);display:grid;place-items:center}
 .sec .bar{position:absolute;left:0;bottom:0;height:4px;background:var(--green);border-radius:0 4px 0 0}
 .hello{margin:6px 2px 18px}
 .hello h2{margin:0;font-size:28px;font-weight:800}
@@ -67,8 +67,13 @@ nav.tabs button.on{color:var(--green)}
 .cat .tog{width:30px;height:30px;border-radius:50%;background:var(--green-d);display:grid;place-items:center;flex:none;transition:transform .2s}
 .cat .tog.open{background:var(--green);transform:rotate(180deg)}
 .cat .tog.open svg path{fill:#111}
-.cat .sel{width:32px;height:32px;border-radius:50%;border:2.5px solid var(--green);flex:none;display:grid;place-items:center;margin-left:6px}
-.cat .sel.on{background:var(--green)}
+.sel{width:32px;height:32px;border-radius:50%;border:2.5px solid var(--green);flex:none;display:grid;place-items:center}
+.cat .sel{margin-left:6px}
+.sel.on{background:var(--green)}
+.sel.sm{width:26px;height:26px;border-width:2px}
+.sel.sm svg{width:15px;height:15px}
+.wc.off .main{opacity:.4}
+.wc .acts .iconbtn{width:40px}
 .wordlist{padding:2px 0 8px}
 /* word cards */
 .wc{position:relative;background:var(--card);border-radius:var(--r);padding:16px 22px 18px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
@@ -174,6 +179,7 @@ nav.tabs button.on{color:var(--green)}
 <div id="app"></div>
 <div class="toast" id="toast"></div>
 <script src="hsk-data.js"></script>
+<script src="audio-index.js"></script>
 <script>
 "use strict";
 /* ================= ICONS ================= */
@@ -182,6 +188,7 @@ const I={
   search:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   chev:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
   tri:'<svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 3.5h9L6 9z" fill="#1fd69b"/></svg>',
+  dash:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b2a1f" stroke-width="3.4" stroke-linecap="round"><path d="M6 12h12"/></svg>',
   check:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b2a1f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   spk:(s=28)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 010 6"/><path d="M18.2 6.5a7.5 7.5 0 010 11"/></svg>`,
   star:(on)=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>`,
@@ -209,7 +216,7 @@ const DEFAULT_CATS=[
   {id:'agg',name:'Aggettivi',e:'✨'},{id:'pron',name:'Pronomi e domande',e:'❓'},
   {id:'gram',name:'Parole grammaticali',e:'🧩'}
 ];
-const DEFAULT_SETTINGS={dir:'zh2it',pinyin:true,english:false,autoplay:true,rate:0.8,size:20,known:2,sheetUrl:'',autoSync:false,voice:''};
+const DEFAULT_SETTINGS={dir:'zh2it',pinyin:true,english:false,autoplay:true,speed:2,human:true,size:20,known:2,sheetUrl:'',autoSync:false,voice:''};
 let S=load();
 function load(){
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -245,13 +252,20 @@ function buildWords(){
 }
 buildWords();
 const catById=id=>S.cats.find(c=>c.id===id)||{id,name:id,e:'📁'};
+const bars=n=>`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">${[[4,15],[10,10],[16,5]].map(([x,y],i)=>`<rect x="${x}" y="${y}" width="4" height="${19-y}" rx="1.2" ${i<n?'fill="currentColor"':''}/>`).join('')}</svg>`;
+const SICON={
+  hsk1:bars(1),hsk2:bars(2),
+  me:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>',
+  all:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>',
+  star:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>'
+};
 const SECTIONS=[
-  {id:'hsk1',name:'HSK 1',sub:'Livello 1 · 300 parole',e:'🐣',f:w=>w.lv===1},
-  {id:'hsk2',name:'HSK 2',sub:'Livello 2 · 200 parole',e:'🐥',f:w=>w.lv===2},
-  {id:'me',name:'Le mie parole',sub:'Parole aggiunte da te',e:'✍️',f:w=>w.src==='me'},
-  {id:'all',name:'Tutte le parole',sub:'HSK 1 + HSK 2 + le tue',e:'📚',f:w=>true},
-  {id:'star',name:'Preferiti',sub:'Parole con la stellina',e:'⭐',f:w=>!!S.stars[w.id]}
-];
+  {id:'hsk1',name:'HSK 1',sub:'Livello 1 · 300 parole',f:w=>w.lv===1},
+  {id:'hsk2',name:'HSK 2',sub:'Livello 2 · 200 parole',f:w=>w.lv===2},
+  {id:'me',name:'Le mie parole',sub:'Parole aggiunte da te',f:w=>w.src==='me'},
+  {id:'all',name:'Tutte le parole',sub:'HSK 1 + HSK 2 + le tue',f:w=>true},
+  {id:'star',name:'Preferiti',sub:'Parole con la stellina',f:w=>!!S.stars[w.id]}
+].map(s=>({...s,e:SICON[s.id]}));
 
 function st(id){return S.stats[id]}
 function acc(id){const s=st(id);return s&&s.s?Math.round(100*s.c/s.s):null}
@@ -284,17 +298,35 @@ function pickVoice(){
   zhVoice=vs.find(v=>v.name===pref)||vs.find(v=>/zh[-_]CN/i.test(v.lang)&&/premium|enhanced|Tingting|Li-?mu|Yu-?shu/i.test(v.name))||vs.find(v=>/zh[-_]CN/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null;
 }
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=()=>{pickVoice();if(typeof R!=='undefined'&&R.tab==='set'&&!Q)render()}}
-function speak(text,rate){
+// speed: 1 slow · 2 medium · 3 normal. Recordings use playbackRate, device voice uses its own rate scale.
+const REC_RATE={1:0.75,2:0.9,3:1},TTS_RATE={1:0.42,2:0.52,3:0.65};
+function speak(text,slow){
   if(!('speechSynthesis' in window)){toast('Sintesi vocale non disponibile');return}
-  speechSynthesis.cancel();
+  speechSynthesis.cancel();player.pause();
   const u=new SpeechSynthesisUtterance(text);
-  u.lang='zh-CN';if(zhVoice)u.voice=zhVoice;u.rate=rate||S.settings.rate;
+  u.lang='zh-CN';if(zhVoice)u.voice=zhVoice;u.rate=slow?0.35:TTS_RATE[S.settings.speed]||0.52;
   speechSynthesis.speak(u);
 }
-window.say=(id,ev)=>{if(ev)ev.stopPropagation();const w=WMAP[id];if(w)speak(w.h)};
+// Native-speaker recordings (audio-cmn, CC BY-SA) for HSK words, device voice otherwise
+const AUD=new Set(window.HSK_AUDIO||[]);
+const ORIG_H={};for(const r of (window.HSK_DATA||[]))ORIG_H[r[0]]=r[2];
+const player=new Audio();player.preload='auto';
+function hasRec(w){return AUD.has(w.id)&&ORIG_H[w.id]===w.h&&S.settings.human!==false}
+function playWord(w,slow){
+  if(!w)return;
+  if(!hasRec(w)){speak(w.h,slow);return}
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  player.pause();player.src='audio/'+w.id+'.mp3';
+  player.playbackRate=slow?0.7:REC_RATE[S.settings.speed]||0.9;
+  player.preservesPitch=true;player.webkitPreservesPitch=true;
+  player.play().catch(()=>speak(w.h,slow));
+}
+player.addEventListener('error',()=>{const id=(player.src.match(/audio\/(\w+)\.mp3/)||[])[1];if(id&&WMAP[id])speak(WMAP[id].h)});
+window.say=(id,ev)=>{if(ev)ev.stopPropagation();playWord(WMAP[id])};
+window.sayRaw=text=>speak(text);
 
 /* ================= ROUTER ================= */
-let R={tab:'home',view:'sections',sec:'hsk1',open:{},sel:{},mode:'zh2it',q:'',statSeg:'hard',addSeg:'word',editId:null};
+let R={tab:'home',view:'sections',sec:'hsk1',open:{},sel:{},excl:{},pick:{},mode:'zh2it',q:'',statSeg:'hard',addSeg:'word',editId:null};
 R.mode=S.settings.dir;
 function go(p){Object.assign(R,p);render()}
 window.go=go;
@@ -329,7 +361,7 @@ function vSections(){
     ${SECTIONS.map((s,i)=>{
       const ws=WORDS.filter(s.f);const k=ws.filter(w=>isKnown(w.id)).length;
       if((s.id==='me'||s.id==='star')&&!ws.length&&s.id==='star')return '';
-      return `<button class="sec ${R.sec===s.id?'on':''}" onclick="go({sec:'${s.id}',view:'words',open:{},sel:{},q:''})">
+      return `<button class="sec ${R.sec===s.id?'on':''}" onclick="go({sec:'${s.id}',view:'words',open:{},sel:{},excl:{},pick:{},q:''})">
         <span class="num">${i+1}</span><h3>${s.name}</h3><div class="sub">${s.sub}</div>
         <div class="prog"><b>${k}</b> / ${ws.length}</div><span class="big">${s.e}</span>
         <span class="bar" style="width:${ws.length?100*k/ws.length:0}%"></span></button>`}).join('')}
@@ -338,16 +370,27 @@ function vSections(){
 
 /* ---------- Words in a section ---------- */
 function secWords(){const s=SECTIONS.find(x=>x.id===R.sec)||SECTIONS[0];return WORDS.filter(s.f)}
+// numbers: 1–10 first, then the other number words, then the rest in list order
+const NUM_ORDER=['一','二','三','四','五','六','七','八','九','十','零','两','百','千','万','半','一半'];
+function numKey(w){const i=NUM_ORDER.indexOf(w.h);return i>=0?i:100}
 function groups(){
   const ws=secWords();const g={};
   for(const w of ws){const cs=w.cats&&w.cats.length?w.cats:['_none'];for(const c of cs)(g[c]=g[c]||[]).push(w)}
+  if(g.num)g.num=g.num.map((w,i)=>[w,i]).sort((a,b)=>(numKey(a[0])-numKey(b[0]))||(a[1]-b[1])).map(x=>x[0]);
   const order=S.cats.map(c=>c.id).concat(['_none']);
   return order.filter(id=>g[id]).map(id=>({id,cat:id==='_none'?{id,name:'Senza categoria',e:'📁'}:catById(id),words:g[id]}));
 }
+// selection: whole categories (R.sel) minus excluded words (R.excl), plus single picked words (R.pick)
+function inSelCat(w){return (w.cats&&w.cats.length?w.cats:['_none']).some(c=>R.sel[c])}
+function isPicked(w){return inSelCat(w)?!R.excl[w.id]:!!R.pick[w.id]}
+function hasSelection(){return Object.values(R.sel).some(Boolean)||Object.values(R.pick).some(Boolean)}
 function selectedWords(){
-  const gs=groups();const ids=Object.keys(R.sel).filter(k=>R.sel[k]);
-  let ws=ids.length?gs.filter(g=>ids.includes(g.id)).flatMap(g=>g.words):secWords();
-  const seen=new Set();return ws.filter(w=>!seen.has(w.id)&&seen.add(w.id));
+  const ws=secWords();
+  return hasSelection()?ws.filter(isPicked):ws;
+}
+function catState(g){ // 'all' | 'some' | 'none'
+  const n=g.words.filter(isPicked).length;
+  return n===0?'none':n===g.words.length?'all':'some';
 }
 function vWords(){
   const sec=SECTIONS.find(x=>x.id===R.sec);
@@ -356,18 +399,18 @@ function vWords(){
   let list='';
   if(q){
     const ws=secWords().filter(w=>w.h.includes(q)||w.p.toLowerCase().replace(/[^a-zü]/g,'').includes(stripTones(q).replace(/[^a-zü]/g,''))||w.it.toLowerCase().includes(q)||(w.en||'').toLowerCase().includes(q));
-    list=ws.length?ws.map(wordCard).join(''):'<div class="empty">Nessuna parola trovata</div>';
+    list=ws.length?ws.map(w=>wordCard(w,true)).join(''):'<div class="empty">Nessuna parola trovata</div>';
   }else if(!gs.length){
     list=`<div class="empty">${R.sec==='me'?'Non hai ancora aggiunto parole.<br><br><button class="btn g" onclick="go({tab:\'add\'})">+ Aggiungi una parola</button>':'Nessuna parola qui.'}</div>`;
   }else{
     list=gs.map(g=>{
-      const open=!!R.open[g.id],on=!!R.sel[g.id];
-      const k=g.words.filter(w=>isKnown(w.id)).length;
+      const open=!!R.open[g.id],cs=catState(g);
+      const k=g.words.filter(w=>isKnown(w.id)).length,np=g.words.filter(isPicked).length;
       return `<div class="cat"><div class="ico">${esc(g.cat.e)}</div>
-        <div class="name" onclick="toggleOpen('${g.id}')">${esc(g.cat.name)}<small>${k}/${g.words.length} imparate</small></div>
+        <div class="name" onclick="toggleOpen('${g.id}')">${esc(g.cat.name)}<small>${cs==='some'?`<span style="color:var(--green)">${np} di ${g.words.length} selezionate</span> · `:''}${k}/${g.words.length} imparate</small></div>
         <button class="tog ${open?'open':''}" onclick="toggleOpen('${g.id}')">${I.tri}</button>
-        <button class="sel ${on?'on':''}" onclick="toggleSel('${g.id}')">${on?I.check:''}</button></div>
-        ${open?`<div class="wordlist">${g.words.map(wordCard).join('')}</div>`:''}`}).join('');
+        <button class="sel ${cs!=='none'?'on':''}" onclick="toggleSel('${g.id}')">${cs==='all'?I.check:cs==='some'?I.dash:''}</button></div>
+        ${open?`<div class="wordlist">${cs!=='none'?`<p class="note" style="margin:0 0 10px">Tocca il cerchio di una parola per escluderla dal ripasso.</p>`:''}${g.words.map(w=>wordCard(w,true)).join('')}</div>`:''}`}).join('');
   }
   const n=selectedWords().length;
   return `<header class="top"><button class="iconbtn" onclick="go({view:'sections'})">${I.back}</button><h1>Parole</h1><button class="iconbtn" onclick="toggleSearch()">${I.search}</button></header>
@@ -383,20 +426,36 @@ function vWords(){
   </div>`;
 }
 function modeOpts(v){return [['zh2it','Cinese → Italiano'],['it2zh','Italiano → Cinese'],['listen','Ascolto 🎧'],['mix','Misto 🔀']].map(o=>`<option value="${o[0]}" ${v===o[0]?'selected':''}>${o[1]}</option>`).join('')}
-function wordCard(w){
-  return `<div class="wc">${badge(w.id)}<div class="main" onclick="openWord('${w.id}')">${ruby(w)}<div class="tr">${esc(w.it)}</div>${S.settings.english&&w.en?`<div class="en">${esc(w.en)}</div>`:''}</div>
+function wordCard(w,selectable){
+  const on=selectable&&isPicked(w);
+  return `<div class="wc ${selectable&&hasSelection()&&!on?'off':''}">${badge(w.id)}<div class="main" onclick="openWord('${w.id}')">${ruby(w)}<div class="tr">${esc(w.it)}</div>${S.settings.english&&w.en?`<div class="en">${esc(w.en)}</div>`:''}</div>
   <div class="acts"><button class="iconbtn" style="color:#ddd" onclick="say('${w.id}',event)">${I.spk(28)}</button>
-  <button class="iconbtn star ${S.stars[w.id]?'on':''}" style="${S.stars[w.id]?'':'color:#ddd'}" onclick="toggleStar('${w.id}',event)">${I.star(!!S.stars[w.id])}</button></div></div>`;
+  <button class="iconbtn star ${S.stars[w.id]?'on':''}" style="${S.stars[w.id]?'':'color:#ddd'}" onclick="toggleStar('${w.id}',event)">${I.star(!!S.stars[w.id])}</button>
+  ${selectable?`<button class="iconbtn" onclick="toggleWord('${w.id}',event)"><span class="sel sm ${on?'on':''}">${on?I.check:''}</span></button>`:''}</div></div>`;
 }
 function stripTones(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'')}
 window.toggleOpen=id=>{R._scroll=$('.screen').scrollTop;R.open[id]=!R.open[id];render()};
-window.toggleSel=id=>{R._scroll=$('.screen').scrollTop;R.sel[id]=!R.sel[id];render()};
+window.toggleSel=id=>{
+  R._scroll=$('.screen').scrollTop;
+  const g=groups().find(x=>x.id===id);const turnOn=catState(g)!=='all';
+  R.sel[id]=turnOn;
+  for(const w of g.words){delete R.excl[w.id];delete R.pick[w.id]}
+  if(!turnOn)for(const w of g.words)if(inSelCat(w))R.excl[w.id]=true; // also in another selected category
+  render();
+};
+window.toggleWord=(id,ev)=>{
+  if(ev)ev.stopPropagation();R._scroll=$('.screen').scrollTop;
+  const w=WMAP[id];
+  if(inSelCat(w)){if(R.excl[id])delete R.excl[id];else R.excl[id]=true}
+  else{if(R.pick[id])delete R.pick[id];else R.pick[id]=true}
+  render();
+};
 window.toggleSearch=()=>{R.showSearch=!R.showSearch;if(!R.showSearch)R.q='';render();if(R.showSearch)$('#q').focus()};
 window.renderKeepFocus=()=>{const p=$('#q').selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)};
 window.toggleStar=(id,ev)=>{if(ev)ev.stopPropagation();if(S.stars[id])delete S.stars[id];else S.stars[id]=1;save();R._scroll=$('.screen')?.scrollTop;render()};
 window.pickSection=()=>{
   sheet('Sezioni',SECTIONS.map((s,i)=>{const ws=WORDS.filter(s.f);const k=ws.filter(w=>isKnown(w.id)).length;
-    return `<button class="sec ${R.sec===s.id?'on':''}" onclick="closeSheet();go({sec:'${s.id}',open:{},sel:{},q:''})"><span class="num">${i+1}</span><h3>${s.name}</h3><div class="sub">${s.sub}</div><div class="prog"><b>${k}</b> / ${ws.length}</div><span class="big">${s.e}</span></button>`}).join(''));
+    return `<button class="sec ${R.sec===s.id?'on':''}" onclick="closeSheet();go({sec:'${s.id}',open:{},sel:{},excl:{},pick:{},q:''})"><span class="num">${i+1}</span><h3>${s.name}</h3><div class="sub">${s.sub}</div><div class="prog"><b>${k}</b> / ${ws.length}</div><span class="big">${s.e}</span></button>`}).join(''));
 };
 
 /* ---------- Word detail sheet ---------- */
@@ -406,7 +465,7 @@ window.openWord=id=>{
     <div style="font-size:24px;font-weight:600">${esc(w.p)}</div><div class="hz" style="font-size:80px;line-height:1.1">${esc(w.h)}</div>
     <div style="display:flex;justify-content:center;gap:10px;margin:14px 0">
       <button class="btn g" onclick="say('${id}')">${'🔊 Normale'}</button>
-      <button class="btn" onclick="speak(WMAP['${id}'].h,0.5)">🐢 Lento</button>
+      <button class="btn" onclick="playWord(WMAP['${id}'],true)">🐢 Lento</button>
       ${w.h.length>1?`<button class="btn" onclick="speakChars('${id}')">字 Uno per uno</button>`:''}
     </div>
     <div style="font-size:20px;margin:8px 0">${esc(w.it)}</div>
@@ -417,7 +476,7 @@ window.openWord=id=>{
   </div>
   <div style="display:flex;gap:10px"><button class="cta small ghost" onclick="closeSheet();editWord('${id}')">✏️ Modifica</button><button class="cta small" onclick="closeSheet();startStudy([WMAP['${id}']],'Parola')">Ripassa</button></div>`);
 };
-window.speakChars=id=>{const cs=[...WMAP[id].h];let i=0;const nx=()=>{if(i>=cs.length)return;const u=new SpeechSynthesisUtterance(cs[i++]);u.lang='zh-CN';if(zhVoice)u.voice=zhVoice;u.rate=0.6;u.onend=()=>setTimeout(nx,250);speechSynthesis.speak(u)};speechSynthesis.cancel();nx()};
+window.speakChars=id=>{const cs=[...WMAP[id].h];let i=0;const nx=()=>{if(i>=cs.length)return;const u=new SpeechSynthesisUtterance(cs[i++]);u.lang='zh-CN';if(zhVoice)u.voice=zhVoice;u.rate=0.4;u.onend=()=>setTimeout(nx,250);speechSynthesis.speak(u)};speechSynthesis.cancel();nx()};
 
 /* ---------- Sheet ---------- */
 function sheet(title,html){
@@ -489,9 +548,9 @@ function renderStudy(){
       `<div class="hint">${hint}</div><button class="cta" onclick="flip()">${I.eye} MOSTRA RISPOSTA</button>`}
     </div>
   </div>`;
-  if(!Q.flip&&(c.mode==='listen'||(c.mode==='zh2it'&&S.settings.autoplay))&&!Q._spoken){Q._spoken=true;setTimeout(()=>speak(w.h),250)}
+  if(!Q.flip&&(c.mode==='listen'||(c.mode==='zh2it'&&S.settings.autoplay))&&!Q._spoken){Q._spoken=true;playWord(w)}
 }
-window.flip=()=>{Q.flip=true;const c=Q.cards[Q.i];if(S.settings.autoplay&&c.mode==='it2zh')speak(WMAP[c.id].h);renderStudy()};
+window.flip=()=>{Q.flip=true;const c=Q.cards[Q.i];renderStudy();if(S.settings.autoplay&&c.mode==='it2zh')playWord(WMAP[c.id])};
 window.grade=ok=>{
   const id=Q.cards[Q.i].id;
   const s=S.stats[id]||(S.stats[id]={s:0,c:0,w:0,st:0,l:0});
@@ -653,9 +712,10 @@ function vSettings(){
     </div>
     <div class="group"><h4>Pronuncia</h4>
       ${switchRow('autoplay','Pronuncia automatica','Legge la parola sulle carte')}
-      <div class="row"><div class="lab">Velocità voce</div><select onchange="S.settings.rate=+this.value;save(false);speak('你好，很高兴认识你')">${[[0.5,'Molto lenta'],[0.65,'Lenta'],[0.8,'Media'],[1,'Normale']].map(o=>`<option value="${o[0]}" ${st.rate==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
+      ${switchRow('human','Voce registrata madrelingua','455 parole HSK registrate da una persona vera; per le altre usa la voce dell’iPhone')}
+      <div class="row"><div class="lab">Velocità</div><select onchange="S.settings.speed=+this.value;save(false);playWord(WORDS.find(x=>x.h==='谢谢'))">${[[1,'Lenta'],[2,'Media'],[3,'Normale']].map(o=>`<option value="${o[0]}" ${st.speed==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
       <div class="row"><div class="lab">Voce${voices.length?'':'<small>Nessuna voce cinese trovata: su iPhone vai in Impostazioni › Accessibilità › Contenuto letto › Voci › Cinese e scaricane una</small>'}</div>${voices.length?`<select onchange="S.settings.voice=this.value;save(false);pickVoice();speak('你好')"><option value="">Automatica</option>${voices.map(v=>`<option ${st.voice===v.name?'selected':''}>${esc(v.name)}</option>`).join('')}</select>`:''}</div>
-      <div class="row"><button class="btn g" onclick="speak('你好！我在学习中文。')">🔊 Prova la voce</button></div>
+      <div class="row"><button class="btn g" onclick="playWord(WORDS.find(x=>x.h==='谢谢'))">🔊 Prova registrazione</button><button class="btn" onclick="speak('你好！我在学习中文。')">🔊 Prova voce iPhone</button></div>
     </div>
     <div class="group"><h4>Backup</h4>
       <div class="row"><div class="lab">Esporta backup<small>File .json con parole, categorie e statistiche</small></div><button class="btn" onclick="exportData()">Esporta</button></div>
@@ -673,6 +733,7 @@ function vSettings(){
     </div>
     <div class="group"><h4>Info</h4>
       <div class="row"><div class="lab">Lista HSK<small>Nuovo HSK 3.0 — sillabo ufficiale novembre 2025: HSK 1 = 300 parole, HSK 2 = 200 nuove parole (500 totali).</small></div></div>
+      <div class="row"><div class="lab">Audio<small>Registrazioni: progetto audio-cmn (Yue Tan, Chen Wang, Hugo Lopez), licenza CC BY-SA.</small></div></div>
       <div class="row"><div class="lab"><small>Parole totali: ${WORDS.length} · Tue parole: ${S.custom.length} · Categorie: ${S.cats.length}</small></div></div>
     </div>
   </div>`;
@@ -722,7 +783,17 @@ window.pullSheet=async()=>{
 
 /* ================= BOOT ================= */
 render();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // download all recordings once in the background so audio works offline
+  const AUDIO_VER='a1';
+  navigator.serviceWorker.ready.then(async()=>{
+    let done=null;try{done=localStorage.getItem('hanzi.audio')}catch(e){}
+    if(done===AUDIO_VER||!navigator.onLine)return;
+    for(const id of AUD){try{await fetch('audio/'+id+'.mp3')}catch(e){return}}
+    try{localStorage.setItem('hanzi.audio',AUDIO_VER)}catch(e){}
+  });
+}
 </script>
 </body>
 </html>
